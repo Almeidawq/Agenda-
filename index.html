@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vigília</title>
+<style>
+  :root{
+    --bg: #12151c;
+    --bg-card: #181c25;
+    --line: #2a2f3a;
+    --text: #e8e6df;
+    --muted: #878c99;
+    --flame: #d4a24c;
+    --flame-soft: #f0c987;
+    --danger: #b0645c;
+  }
+  body[data-theme="light"]{
+    --bg: #f6f4ee;
+    --bg-card: #ffffff;
+    --line: #ded8c8;
+    --text: #201d16;
+    --muted: #736c5c;
+    --flame: #b8791f;
+    --flame-soft: #8a5a12;
+    --danger: #a1382d;
+  }
+  body[data-theme="light"] .flame{
+    background: radial-gradient(circle at 50% 30%, #f0c987, var(--flame) 55%, transparent 75%);
+  }
+  body[data-theme="light"] .clock{
+    box-shadow: 0 1px 2px rgba(32,29,22,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(212,162,76,0.07), transparent 70%),
+      var(--bg);
+    color:var(--text);
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:24px;
+  }
+  .card{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+
+  /* Signature element: a quiet flame that steadies as time accumulates */
+  .flame-wrap{
+    width:56px;
+    height:76px;
+    margin-bottom:22px;
+    position:relative;
+  }
+  .flame{
+    position:absolute;
+    bottom:0; left:50%;
+    width:22px; height:34px;
+    background: radial-gradient(circle at 50% 30%, var(--flame-soft), var(--flame) 55%, transparent 75%);
+    border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+    transform-origin:50% 100%;
+    animation: flicker 3.4s ease-in-out infinite;
+    filter: blur(0.2px);
+  }
+  .flame::after{
+    content:'';
+    position:absolute;
+    left:50%; bottom:10%;
+    width:9px; height:16px;
+    background: var(--bg-card);
+    border-radius:50%;
+    transform:translateX(-50%);
+    opacity:0.35;
+  }
+  .wick{
+    position:absolute;
+    bottom:-6px; left:50%;
+    width:2px; height:10px;
+    background:#3a3025;
+    transform:translateX(-50%);
+  }
+  @keyframes flicker{
+    0%,100%{ transform:translateX(-50%) rotate(-1.5deg) scaleY(1); }
+    25%{ transform:translateX(-50%) rotate(1deg) scaleY(1.04); }
+    50%{ transform:translateX(-50%) rotate(-1deg) scaleY(0.97); }
+    75%{ transform:translateX(-50%) rotate(1.5deg) scaleY(1.02); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .flame{ animation:none; }
+  }
+
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 6px;
+  }
+  h1{
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+    font-weight:500;
+    font-size:26px;
+    margin:0 0 32px;
+    color:var(--text);
+    letter-spacing:0.01em;
+  }
+
+  .days{
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+    font-weight:600;
+    font-optical-sizing:auto;
+    font-size:96px;
+    line-height:1;
+    color:var(--flame-soft);
+    letter-spacing:-0.02em;
+  }
+  .days-label{
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-top:6px;
+    margin-bottom:26px;
+  }
+
+  .clock{
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', 'Roboto Mono', monospace;
+    font-size:22px;
+    color:var(--text);
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px 22px;
+    letter-spacing:0.02em;
+    min-width:260px;
+  }
+  .clock .unit{
+    display:inline-block;
+    min-width:2.4ch;
+  }
+  .clock .sep{ color:var(--muted); padding:0 2px; }
+  .clock-labels{
+    display:flex;
+    justify-content:space-between;
+    font-size:10px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-top:8px;
+    padding:0 4px;
+  }
+
+  .since{
+    margin-top:22px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .since span{ color:var(--text); }
+
+  .actions{
+    display:flex;
+    gap:10px;
+    margin-top:34px;
+    width:100%;
+  }
+  button, .btn{
+    font-family: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size:13px;
+    font-weight:500;
+    border-radius:9px;
+    padding:11px 14px;
+    cursor:pointer;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--text);
+    flex:1;
+    transition:border-color 0.15s ease, background 0.15s ease;
+  }
+  button:hover{ border-color:#454c5c; background:#1d2129; }
+  button:focus-visible{ outline:2px solid var(--flame); outline-offset:2px; }
+  .btn-danger{ color:var(--danger); }
+  .btn-danger:hover{ border-color:var(--danger); background:rgba(176,100,92,0.08); }
+
+  /* Confirm / setup panel */
+  .panel{
+    margin-top:18px;
+    width:100%;
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px;
+    display:none;
+    text-align:left;
+  }
+  .panel.open{ display:block; }
+  .panel p{
+    margin:0 0 12px;
+    font-size:13px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+  .panel label{
+    display:block;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .panel input[type="datetime-local"]{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:8px;
+    padding:10px 12px;
+    font-family: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size:14px;
+    margin-bottom:14px;
+    color-scheme: light dark;
+  }
+  .panel-actions{ display:flex; gap:8px; }
+  .btn-primary{
+    background:var(--flame);
+    border-color:var(--flame);
+    color:#1a1408;
+    font-weight:600;
+  }
+  .btn-primary:hover{ background:var(--flame-soft); border-color:var(--flame-soft); }
+
+  .setup-screen{
+    display:none;
+  }
+  .setup-screen.open{ display:flex; }
+  .setup-screen{
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+  .hidden{ display:none !important; }
+
+  .topbar{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    width:100%;
+    margin-bottom:6px;
+  }
+  .icon-btn{
+    flex:none;
+    width:36px;
+    height:36px;
+    padding:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:9px;
+    font-size:16px;
+    line-height:1;
+  }
+
+  .about-body p{
+    font-size:13px;
+    color:var(--text);
+    line-height:1.6;
+    margin:0 0 12px;
+  }
+  .about-body .credit{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+  }
+  .about-body .credit strong{ color:var(--text); }
+
+  footer{
+    margin-top:28px;
+    font-size:11px;
+    color:#565b68;
+  }
+</style>
+</head>
+<body>
+
+  <div class="card">
+
+    <div class="topbar">
+      <button class="icon-btn" id="themeToggle" title="Alternar fundo claro/escuro" aria-label="Alternar fundo claro/escuro">☾</button>
+      <button class="icon-btn" id="aboutToggle" title="Sobre a app" aria-label="Sobre a app">i</button>
+    </div>
+
+    <div class="flame-wrap">
+      <div class="wick"></div>
+      <div class="flame"></div>
+    </div>
+
+    <!-- SETUP: shown only when there is no start date saved yet -->
+    <div id="setupScreen" class="setup-screen">
+      <p class="eyebrow">Antes de começar</p>
+      <h1>A partir de quando contamos?</h1>
+      <div class="panel open" style="margin-top:0;">
+        <label for="setupDate">Data e hora de início</label>
+        <input type="datetime-local" id="setupDate">
+        <div class="panel-actions">
+          <button class="btn-primary" id="setupConfirm">Começar a contar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN: the live counter -->
+    <div id="mainScreen">
+      <p class="eyebrow">Firme no propósito</p>
+      <h1>A tua vigília</h1>
+
+      <div class="days" id="daysCount">0</div>
+      <div class="days-label">dias</div>
+
+      <div class="clock">
+        <span class="unit" id="hh">00</span><span class="sep">:</span><span class="unit" id="mm">00</span><span class="sep">:</span><span class="unit" id="ss">00</span>
+      </div>
+      <div class="clock-labels">
+        <span>horas</span><span>minutos</span><span>segundos</span>
+      </div>
+
+      <p class="since">Início em <span id="sinceDate">—</span></p>
+
+      <div class="actions">
+        <button id="changeBtn">Mudar data</button>
+        <button id="resetBtn" class="btn-danger">Recomeçar</button>
+      </div>
+
+      <!-- change date panel -->
+      <div class="panel" id="changePanel">
+        <p>Ajusta a data e hora de início, se precisares de a corrigir.</p>
+        <label for="changeDate">Nova data de início</label>
+        <input type="datetime-local" id="changeDate">
+        <div class="panel-actions">
+          <button class="btn-primary" id="changeConfirm">Guardar</button>
+          <button id="changeCancel">Cancelar</button>
+        </div>
+      </div>
+
+      <!-- reset confirm panel -->
+      <div class="panel" id="resetPanel">
+        <p>Isto volta a contagem a zero, a partir de agora. Não é possível desfazer. Tens a certeza?</p>
+        <div class="panel-actions">
+          <button class="btn-danger" id="resetConfirm">Sim, recomeçar do zero</button>
+          <button id="resetCancel">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- about panel -->
+    <div class="panel" id="aboutPanel">
+      <div class="about-body">
+        <p>Esta app é um lembrete diário e silencioso: contar os dias, as horas, os minutos e os segundos de uma escolha — a de resistir à luxúria e caminhar em direção à liberdade e à pureza.</p>
+        <p>Cada número que aqui aparece não é apenas uma estatística. É um passo de vitória, uma prova de disciplina e um ato de fé renovado a cada dia que passa.</p>
+        <p>Que este tempo contado te lembre sempre de que o teu propósito junto do Pai que está nos Céus é maior, mais precioso e mais duradouro do que qualquer prazer, conquista ou tentação que este mundo possa oferecer. Persevera, porque a tua luta tem valor e não estás sozinho nela.</p>
+        <div class="credit">
+          Criado por <strong>Geovani Almeida</strong>, técnico informático, com o propósito de ajudar e motivar cristãos pecadores — como ele próprio — a lembrarem-se de que o seu propósito com o Pai nos Céus é maior do que qualquer coisa neste mundo.
+        </div>
+      </div>
+      <div class="panel-actions" style="margin-top:16px;">
+        <button id="aboutClose">Fechar</button>
+      </div>
+    </div>
+
+    <footer>Guardado automaticamente neste dispositivo.</footer>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'vigilia-start-date';
+
+  const setupScreen = document.getElementById('setupScreen');
+  const mainScreen = document.getElementById('mainScreen');
+  const setupDate = document.getElementById('setupDate');
+  const setupConfirm = document.getElementById('setupConfirm');
+
+  const daysCount = document.getElementById('daysCount');
+  const hhEl = document.getElementById('hh');
+  const mmEl = document.getElementById('mm');
+  const ssEl = document.getElementById('ss');
+  const sinceDate = document.getElementById('sinceDate');
+
+  const changeBtn = document.getElementById('changeBtn');
+  const changePanel = document.getElementById('changePanel');
+  const changeDate = document.getElementById('changeDate');
+  const changeConfirm = document.getElementById('changeConfirm');
+  const changeCancel = document.getElementById('changeCancel');
+
+  const resetBtn = document.getElementById('resetBtn');
+  const resetPanel = document.getElementById('resetPanel');
+  const resetConfirm = document.getElementById('resetConfirm');
+  const resetCancel = document.getElementById('resetCancel');
+
+  const themeToggle = document.getElementById('themeToggle');
+  const aboutToggle = document.getElementById('aboutToggle');
+  const aboutPanel = document.getElementById('aboutPanel');
+  const aboutClose = document.getElementById('aboutClose');
+  const THEME_KEY = 'vigilia-theme';
+
+  let startDate = null;
+  let tickHandle = null;
+
+  function toLocalInputValue(d){
+    const pad = n => String(n).padStart(2,'0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function formatSince(d){
+    const opts = { day:'2-digit', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' };
+    return d.toLocaleString('pt-PT', opts);
+  }
+
+  function closePanels(){
+    changePanel.classList.remove('open');
+    resetPanel.classList.remove('open');
+    aboutPanel.classList.remove('open');
+  }
+
+  function render(){
+    if(!startDate) return;
+    const now = new Date();
+    let diff = Math.floor((now - startDate) / 1000);
+    if(diff < 0) diff = 0;
+
+    const days = Math.floor(diff / 86400);
+    const hours = Math.floor((diff % 86400) / 3600);
+    const minutes = Math.floor((diff % 3600) / 60);
+    const seconds = diff % 60;
+
+    daysCount.textContent = days;
+    hhEl.textContent = String(hours).padStart(2,'0');
+    mmEl.textContent = String(minutes).padStart(2,'0');
+    ssEl.textContent = String(seconds).padStart(2,'0');
+    sinceDate.textContent = formatSince(startDate);
+  }
+
+  function startTicking(){
+    if(tickHandle) clearInterval(tickHandle);
+    render();
+    tickHandle = setInterval(render, 1000);
+  }
+
+  async function saveStart(date){
+    startDate = date;
+    startTicking();
+    try{
+      localStorage.setItem(STORAGE_KEY, date.toISOString());
+    }catch(err){
+      // Persistence is best-effort; the app keeps working from memory
+      // for this session even if saving fails (e.g. private browsing).
+    }
+  }
+
+  function withTimeout(promise, ms){
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+    ]);
+  }
+
+  function loadStart(){
+    try{
+      const value = localStorage.getItem(STORAGE_KEY);
+      if(value){
+        startDate = new Date(value);
+        setupScreen.classList.remove('open');
+        mainScreen.classList.remove('hidden');
+        startTicking();
+      }else{
+        showSetup();
+      }
+    }catch(err){
+      showSetup();
+    }
+  }
+
+  function showSetup(){
+    mainScreen.classList.add('hidden');
+    setupScreen.classList.add('open');
+    setupDate.value = toLocalInputValue(new Date());
+  }
+
+  setupConfirm.addEventListener('click', () => {
+    const val = setupDate.value ? new Date(setupDate.value) : new Date();
+    setupScreen.classList.remove('open');
+    mainScreen.classList.remove('hidden');
+    saveStart(val);
+  });
+
+  changeBtn.addEventListener('click', () => {
+    resetPanel.classList.remove('open');
+    changeDate.value = toLocalInputValue(startDate || new Date());
+    changePanel.classList.toggle('open');
+  });
+  changeCancel.addEventListener('click', closePanels);
+  changeConfirm.addEventListener('click', () => {
+    if(!changeDate.value) return;
+    const val = new Date(changeDate.value);
+    closePanels();
+    saveStart(val);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    changePanel.classList.remove('open');
+    resetPanel.classList.toggle('open');
+  });
+  resetCancel.addEventListener('click', closePanels);
+  resetConfirm.addEventListener('click', () => {
+    closePanels();
+    saveStart(new Date());
+  });
+
+  function applyTheme(theme){
+    document.body.setAttribute('data-theme', theme);
+    themeToggle.textContent = theme === 'light' ? '☀' : '☾';
+  }
+
+  function setTheme(theme){
+    applyTheme(theme);
+    try{
+      localStorage.setItem(THEME_KEY, theme);
+    }catch(err){
+      // best-effort; theme still applies for this session
+    }
+  }
+
+  function loadTheme(){
+    try{
+      const value = localStorage.getItem(THEME_KEY);
+      applyTheme(value === 'light' ? 'light' : 'dark');
+    }catch(err){
+      applyTheme('dark');
+    }
+  }
+
+  themeToggle.addEventListener('click', () => {
+    const current = document.body.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    setTheme(current === 'light' ? 'dark' : 'light');
+  });
+
+  aboutToggle.addEventListener('click', () => {
+    changePanel.classList.remove('open');
+    resetPanel.classList.remove('open');
+    aboutPanel.classList.toggle('open');
+  });
+  aboutClose.addEventListener('click', closePanels);
+
+  loadTheme();
+  loadStart();
+</script>
+
+</body>
+</html>
